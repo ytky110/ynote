@@ -4,7 +4,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define DEBUG_
 #define PNAME "ynote"
+
+#define YN_USAGE PNAME " <filename>..."
 
 #define YN_A (440)
 #define YN_DEFAULT_TEMPO (120)
@@ -18,7 +21,7 @@
 int ynote_help(void);
 int ynote_version(void);
 
-YnoteErr ynote_parse(FILE *fp, YnoteDat *data);
-YnoteErr ynote_play(YnoteDat data);
+YnoteErr ynote_parse(YnoteFile file, YnoteDat *data, YnoteOpt opt);
+YnoteErr ynote_play(YnoteDat data, YnoteOpt opt);
 
 #endif /* YNOTE_H_ */

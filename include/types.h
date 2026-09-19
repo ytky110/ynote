@@ -1,6 +1,9 @@
 #ifndef YNOTE_TYPES_H_
 #define YNOTE_TYPES_H_
 
+#include <stdint.h>
+#include <stdio.h>
+
 typedef uint32_t uint;
 
 enum YnoteErrCode
@@ -8,10 +11,14 @@ enum YnoteErrCode
     YN_ERR_OK = 0,
 
     /* need msgarg */
+    YN_ERR_BAD_USAGE,
+    YN_ERR_TOOLONG_WORD,
     YN_ERR_UNKNOWN_OPT,
 
     /* need msgarg2 */
     YN_ERR_FOPEN,
+    YN_ERR_READ,
+    YN_ERR_UNGETC,
 };
 
 typedef struct YnoteErr_
@@ -52,9 +59,9 @@ typedef struct YnoteNote_
 
 typedef struct YnoteDat_
 {
+    YnoteNote *notes;
     uint tempo;
     uint transpose;
-    YnoteNote *notes;
 } YnoteDat;
 
 enum YnoteCmdID
@@ -69,5 +76,11 @@ typedef struct YnoteCmd_
     enum YnoteCmdID id;
     void *arg;
 } YnoteCmd;
+
+typedef struct YnoteFile_
+{
+    char *name;
+    FILE *fp;
+} YnoteFile;
 
 #endif /* YNOTE_TYPES_H_ */
