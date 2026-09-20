@@ -2,6 +2,12 @@
 
 ynote reads text files is a bit like lilypond and play notes.
 
+usage:
+
+```
+$ ynote [-v] [-tTEMPO] <path>...
+```
+
 An ynote file consists of commands and notes.
 A command begin with a ! and finish with a newline.
 

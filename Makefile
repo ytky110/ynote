@@ -5,7 +5,8 @@ SRCS = src/*.c
 
 STD = c89
 INCLUDE = -I include
-FLAGS = -std=$(STD) $(INCLUDE)
+DEBUG = -g -O0
+FLAGS = -std=$(STD) $(INCLUDE) $(DEBUG)
 
 $(TARGET): $(SRCS) $(HEADERS)
 	mkdir -p bin

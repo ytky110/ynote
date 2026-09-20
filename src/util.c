@@ -4,7 +4,7 @@
 #include <string.h>
 #include <errno.h>
 
-YnoteErr yn_readword(YnoteFile file, size_t bufsize, char *buffer)
+YnoteErr yn_readword(FILE *fp, size_t bufsize, char *buffer)
 {
     YnoteErr error = {0};
     int c, i;
@@ -13,14 +13,13 @@ YnoteErr yn_readword(YnoteFile file, size_t bufsize, char *buffer)
 
     for (i = 0; i < bufsize; i++)
     {
-        c = fgetc(file.fp);
+        c = fgetc(fp);
         if (c == EOF)
         {
-            if (ferror(file.fp))
+            if (ferror(fp))
             {
                 error.status = YN_ERR_READ;
-                error.msgarg = file.name;
-                error.msgarg2 = strerror(errno);
+                error.msgarg = strerror(errno);
                 goto error;
             }
             break;
@@ -43,5 +42,40 @@ YnoteErr yn_readword(YnoteFile file, size_t bufsize, char *buffer)
     error:
     free(result);
 
+    return error;
+}
+
+YnoteErr yn_strtou(char *number, uint max, uint *dest)
+{
+    YnoteErr error = {0};
+
+    uint result;
+    char *end;
+
+    result = (uint) strtol(number, &end, 10);
+    if (errno == ERANGE)
+    {
+        error.status = YN_ERR_RANGE;
+        goto error;
+    }
+    else if (end == number || *end != '\0')
+    {
+        error.status = YN_ERR_INVALID_INT;
+        goto error;
+    }
+
+    if (max < result || result < 0)
+    {
+        error.status = YN_ERR_RANGE;
+        goto error;
+    }
+
+    goto ok;
+
+    error:
+    error.msgarg = number;
+
+    ok:
+    *dest = result;
     return error;
 }

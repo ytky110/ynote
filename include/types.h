@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-typedef uint32_t uint;
+typedef unsigned int uint;
 
 enum YnoteErrCode
 {
@@ -12,10 +12,13 @@ enum YnoteErrCode
 
     /* need msgarg */
     YN_ERR_BAD_USAGE,
-    YN_ERR_TOOLONG_WORD,
     YN_ERR_UNKNOWN_OPT,
+    YN_ERR_INVALID_INT,
+    YN_ERR_TOOLONG_WORD,
+    YN_ERR_RANGE,
 
-    /* need msgarg2 */
+    YN_ERR_UNKNOWN_NOTE,
+
     YN_ERR_FOPEN,
     YN_ERR_READ,
     YN_ERR_UNGETC,
@@ -25,12 +28,13 @@ typedef struct YnoteErr_
 {
     enum YnoteErrCode status;
     char *msgarg;
-    char *msgarg2;
+    char *filename;
 } YnoteErr;
 
 typedef struct YnoteOpt_
 {
-    int _dummy;
+    uint tempo;
+    int verbose;
 } YnoteOpt;
 
 enum YnoteNoteID
@@ -76,11 +80,5 @@ typedef struct YnoteCmd_
     enum YnoteCmdID id;
     void *arg;
 } YnoteCmd;
-
-typedef struct YnoteFile_
-{
-    char *name;
-    FILE *fp;
-} YnoteFile;
 
 #endif /* YNOTE_TYPES_H_ */

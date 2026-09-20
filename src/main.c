@@ -7,7 +7,6 @@
 
 YnoteErr process(int argc, char **argv);
 YnoteErr process_opt(char *arg, YnoteOpt *opt);
-YnoteErr process_long_opt(char *arg, YnoteOpt *opt);
 void ynote_perror(YnoteErr error);
 
 int main(int argc, char **argv)
@@ -20,12 +19,16 @@ int main(int argc, char **argv)
     return error.status;
 }
 
-int ynote_help(void)
+void ynote_help(void)
 {
+    printf(YN_USAGE "\n");
+    exit(0);
 }
 
-int ynote_version(void)
+void ynote_version(void)
 {
+    printf(YN_VERSION "\n");
+    exit(0);
 }
 
 YnoteErr process(int argc, char **argv)
@@ -33,58 +36,77 @@ YnoteErr process(int argc, char **argv)
     YnoteErr error = {0};
     YnoteDat data = {NULL, YN_DEFAULT_TEMPO, 0};
     YnoteOpt opt = {0};
-    YnoteFile file = {0};
+
+    int processed = 0;
+
+    FILE *fp = NULL;
+    char *filename = NULL;
 
     int i;
 
-    if (argc < 2)
-    {
-        error.status = YN_ERR_BAD_USAGE;
-        error.msgarg = "Too few argument";
-        return error;
-    }
-
     for (i = 1; i < argc; i++)
     {
+        #ifdef DEBUG_
+        printf("DEBUG: Processing '%s'\n", argv[i]);
+        #endif
+
         if (argv[i][0] == '-')
         {
+            #ifdef DEBUG_
+            printf("DEBUG: Processing option '%s'\n", argv[i]);
+            #endif
+
             error = process_opt(argv[i], &opt);
             if (error.status)
                 break;
         }
         else
         {
-            file.name = argv[i];
+            filename = argv[i];
 
             #ifdef DEBUG_
-            printf("Opening %s...\n", file.name);
+            printf("DEBUG: Opening %s...\n", filename);
             #endif
 
-            if (!(file.fp = fopen(file.name, "r")))
+            if (!(fp = fopen(filename, "r")))
             {
                 error.status = YN_ERR_FOPEN;
-                error.msgarg = file.name;
-                error.msgarg2 = strerror(errno);
+                error.msgarg = strerror(errno);
                 break;
             }
 
             #ifdef DEBUG_
-            printf("Parsing...");
+            printf("DEBUG: Parsing...\n");
             #endif
-            error = ynote_parse(file, &data, opt);
+
+            error = ynote_parse(fp, &data, opt);
             if (error.status)
                 break;
 
             error = ynote_play(data, opt);
             if (error.status)
                 break;
+
+            processed++;
         }
     }
 
-    if (file.fp)
+    error.filename = filename;
+
+    if (!processed)
     {
-        fclose(file.fp);
-        file.fp = NULL;
+        error.status = YN_ERR_BAD_USAGE;
+        error.msgarg = "No file processed; Too few argument";
+    }
+
+    /* If argv[i] is an option */
+    if (argv[i] != filename)
+        error.filename = NULL;
+
+    if (fp)
+    {
+        fclose(fp);
+        fp = NULL;
     }
     free(data.notes);
 
@@ -94,44 +116,51 @@ YnoteErr process(int argc, char **argv)
 YnoteErr process_opt(char *arg, YnoteOpt *opt)
 {
     YnoteErr error = {0};
-    int i;
 
-    if (arg[1] == '-')
-        return process_long_opt(arg, opt);
+    uint tempo;
 
-    for (i = 0; arg[i]; i++)
+    switch (arg[1])
     {
-        switch (arg[i])
-        {
         case 'h':
             ynote_help();
+            break;
+        case 't':
+            #ifdef DEBUG_
+            printf("DEBUG: Processing -t option\n");
+            #endif
+            error = yn_strtou(arg+2, YN_MAX_TEMPO, &tempo);
+            if (!error.status)
+            {
+                #ifdef DEBUG_
+                printf("DEBUG: Changing default tempo to %d\n", tempo);
+                #endif
+                opt->tempo = tempo;
+            }
+            break;
+        case 'v':
+            #ifdef DEBUG_
+            printf("DEBUG: Activating verbose mode\n");
+            #endif
+            opt->verbose = 1;
             break;
         case 'V':
             ynote_version();
             break;
-        default:
-            error.status = YN_ERR_UNKNOWN_OPT;
-            arg[i+1] = '\0';
-            error.msgarg = arg + i;
-            break;
-        }
     }
 
     return error;
 }
 
-YnoteErr process_long_opt(char *arg, YnoteOpt *opt)
-{
-}
-
-#define YN_PERROR_PRINT(msg) do {                               \
-        if (error.msgarg && error.msgarg2) {                    \
-            fprintf(stderr, msg "\n", error.msgarg, error.msgarg2);  \
-        } else if (error.msgarg) {                              \
-            fprintf(stderr, msg "\n", error.msgarg, "");             \
-        } else {                                                \
-            fprintf(stderr, msg "\n", "", "");                       \
-        }                                                       \
+#define YN_PERROR(msg) do {                                                 \
+        if (error.filename && error.msgarg) {                               \
+            fprintf(stderr, PNAME msg "\n", error.filename, error.msgarg);  \
+        } else if (error.filename) {                                        \
+            fprintf(stderr, PNAME msg "\n", error.filename);                \
+        } else if (error.msgarg) {                                          \
+            fprintf(stderr, PNAME msg "\n", error.msgarg);                  \
+        } else {                                                            \
+            fprintf(stderr, PNAME msg "\n");                                \
+        }                                                                   \
     } while (0)
 
 void ynote_perror(YnoteErr error)
@@ -142,28 +171,40 @@ void ynote_perror(YnoteErr error)
         break;
 
     case YN_ERR_BAD_USAGE:
-        YN_PERROR_PRINT(PNAME ": Bad usage: '%s'");
+        YN_PERROR(": Bad usage: '%s'");
         fprintf(stderr, YN_USAGE "\n");
         break;
 
     case YN_ERR_UNKNOWN_OPT:
-        YN_PERROR_PRINT(PNAME ": Unknown option: '%s'");
+        YN_PERROR(": Unknown option: '%s'");
+        break;
+
+    case YN_ERR_INVALID_INT:
+        YN_PERROR(": Invalid INT: '%s'");
+        break;
+
+    case YN_ERR_RANGE:
+        YN_PERROR(": Out of range: '%s'");
         break;
 
     case YN_ERR_TOOLONG_WORD:
-        YN_PERROR_PRINT(PNAME ": Too long word: '%s'");
+        YN_PERROR(": %s: Too long word: %s");
         break;
 
     case YN_ERR_FOPEN:
-        YN_PERROR_PRINT(PNAME ": Failed to open file '%s': %s");
+        YN_PERROR(": %s: Failed to open file: %s");
         break;
 
     case YN_ERR_READ:
-        YN_PERROR_PRINT(PNAME ": Failed to read file '%s': %s");
+        YN_PERROR(": %s: Failed to read file: %s");
+        break;
+
+    case YN_ERR_UNGETC:
+        YN_PERROR(": %s: Failed to ungetc to file: %s");
         break;
 
     default:
-        fprintf(stderr, PNAME ": DEBUG: Unknown error code: %d", error.status);
+        fprintf(stderr, PNAME ": DEBUG: Unknown error code: %d\n", error.status);
         break;
     }
 }
