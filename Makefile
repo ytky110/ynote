@@ -11,3 +11,8 @@ FLAGS = -std=$(STD) $(INCLUDE) $(DEBUG)
 $(TARGET): $(SRCS) $(HEADERS)
 	mkdir -p bin
 	cc $(FLAGS) $(SRCS) -o $@
+
+.PHONY: clean
+
+clean:
+	rm -fr bin

@@ -7,8 +7,10 @@
 #include <errno.h>
 
 YnoteErr parse_note(FILE *fp, YnoteDat *data);
-YnoteErr get_notename(const char *word, size_t bufsize, char *notename);
-YnoteErr write_noteid(const char *notename, YnoteNote *dest);
+YnoteErr get_notename(const char *word, int *index, char *notename);
+YnoteErr write_noteid(const char *notename, enum YnoteNoteID *id);
+YnoteErr get_octave(const char *word, int *index, char *octavebuf);
+YnoteErr write_octave(const char *octavebuf, enum YnoteOctave *octave);
 
 YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd);
 YnoteErr execute_cmd(YnoteCmd cmd, YnoteDat *data);
@@ -24,7 +26,7 @@ YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
     while (1)
     {
         #ifdef DEBUG_
-        printf("DEBUG: fgetc()\n");
+        printf("\nDEBUG: fgetc()\n");
         #endif
         c = fgetc(fp);
 
@@ -32,7 +34,7 @@ YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
         {
         case '!':
             #ifdef DEBUG_
-            printf("DEBUG: parse_cmdline()\n");
+            printf("\nDEBUG: parse_cmdline()\n");
             #endif
             error = parse_cmdline(fp, &cmd);
             if (error.status) goto error;
@@ -41,7 +43,7 @@ YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
             break;
         case '#':
             #ifdef DEBUG_
-            printf("DEBUG: parse_comment()\n");
+            printf("\nDEBUG: parse_comment()\n");
             #endif
             error = parse_comment(fp);
             if (error.status) goto error;
@@ -60,7 +62,7 @@ YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
             goto error; /* End */
         default:
             #ifdef DEBUG_
-            printf("DEBUG: ungetc()\n");
+            printf("\nDEBUG: ungetc()\n");
             #endif
             if (ungetc(c, fp) == EOF)
             {
@@ -69,7 +71,7 @@ YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
                 goto error;
             }
             #ifdef DEBUG_
-            printf("DEBUG: parse_note()\n");
+            printf("\nDEBUG: parse_note()\n");
             #endif
             error = parse_note(fp, data);
             if (error.status) goto error;
@@ -89,7 +91,11 @@ YnoteErr parse_note(FILE *fp, YnoteDat *data)
 
     /* static to return when error */
     static char notebuf[YN_NOTEBUF_SIZE];
-    char notename[YN_NOTEBUF_SIZE];
+    int idx = 0;
+
+    static char notename[YN_NOTEBUF_SIZE];
+    static char octavebuf[YN_NOTEBUF_SIZE];
+    static char durbuf[YN_NOTEBUF_SIZE];
 
     memset(notebuf, 0, sizeof(notebuf));
 
@@ -97,15 +103,19 @@ YnoteErr parse_note(FILE *fp, YnoteDat *data)
     if (error.status)
         goto error;
 
-    error = get_notename(notebuf, YN_NOTEBUF_SIZE, notename);
+    #ifdef DEBUG_
+    printf("DEBUG: notebuf: \"%s\"\n", notebuf);
+    #endif
+
+    error = get_notename(notebuf, &idx, notename);
     if (error.status)
         goto error;
 
     #ifdef DEBUG_
-    printf("DEBUG: notename: %s\n", notename);
+    printf("DEBUG: notename: \"%s\"\n", notename);
     #endif
 
-    error = write_noteid(notename, &note);
+    error = write_noteid(notename, &note.id);
     if (error.status)
         goto error;
 
@@ -113,83 +123,95 @@ YnoteErr parse_note(FILE *fp, YnoteDat *data)
     printf("DEBUG: noteid: %d\n", note.id);
     #endif
 
+    error = get_octave(notebuf, &idx, octavebuf);
+    if (error.status)
+        goto error;
+
+    #ifdef DEBUG_
+    printf("DEBUG: octavebuf: \"%s\"\n", octavebuf);
+    #endif
+
+    error = write_octave(octavebuf, &note.octave);
+    if (error.status)
+        goto error;
+
+    #ifdef DEBUG_
+    printf("DEBUG: octave: %d\n", note.octave);
+    #endif
+
     error:
     return error;
 }
 
-YnoteErr get_notename(const char *word, size_t bufsize, char *notename)
+YnoteErr get_notename(const char *word, int *index, char *notename)
 {
     YnoteErr error = {0};
 
     int c, i;
-    char result[YN_NOTEBUF_SIZE];
 
-    for (i = 0; i < bufsize; i++)
+    for (i = *index; word[i]; i++)
     {
         c = tolower(word[i]);
         if (!yn_is_alpha(c))
-        {
-            result[i] = '\0';
             break;
-        }
-        result[i] = c;
+
+        notename[i - *index] = c;
     }
 
-    memcpy(notename, result, bufsize);
-
+    notename[i - *index] = '\0';
+    *index = i;
     return error;
 }
 
-YnoteErr write_noteid(const char *notename, YnoteNote *dest)
+YnoteErr write_noteid(const char *notename, enum YnoteNoteID *id)
 {
     YnoteErr error = {0};
-    enum YnoteNoteID id = YN_NOTE_X;
 
     if (yn_match("r", notename)
      || yn_match("x", notename))
     {
-        id = YN_NOTE_X;
+        *id = YN_NOTE_X;
     }
     else if (yn_match("c", notename)
           || yn_match("bis", notename)
           || yn_match("deses", notename))
     {
-        id = YN_NOTE_C;
+        *id = YN_NOTE_C;
     }
     else if (yn_match("cis", notename)
           || yn_match("des", notename))
     {
-        id = YN_NOTE_CIS;
+        *id = YN_NOTE_CIS;
     }
     else if (yn_match("d", notename)
           || yn_match("cisis", notename)
           || yn_match("eses", notename)
           || yn_match("eeses", notename))
     {
-        id = YN_NOTE_D;
+        *id = YN_NOTE_D;
     }
     else if (yn_match("dis", notename)
           || yn_match("es", notename)
           || yn_match("ees", notename))
     {
-        id = YN_NOTE_DIS;
+        *id = YN_NOTE_DIS;
     }
     else if (yn_match("e", notename)
           || yn_match("disis", notename)
           || yn_match("fes", notename))
     {
-        id = YN_NOTE_E;
+        *id = YN_NOTE_E;
     }
     else if (yn_match("f", notename)
           || yn_match("eis", notename)
           || yn_match("geses", notename))
     {
-        id = YN_NOTE_F;
+        *id = YN_NOTE_F;
     }
     else if (yn_match("fis", notename)
           || yn_match("ges", notename))
     {
-        id = YN_NOTE_FIS;
+        *id = YN_NOTE_FIS;
     }
     else if (yn_match("g", notename)
           || yn_match("fisis", notename)
@@ -197,48 +219,94 @@ YnoteErr write_noteid(const char *notename, YnoteNote *dest)
           || yn_match("asas", notename)
           || yn_match("aeses", notename))
     {
-        id = YN_NOTE_G;
+        *id = YN_NOTE_G;
     }
     else if (yn_match("gis", notename)
           || yn_match("as", notename)
           || yn_match("aes", notename))
     {
-        id = YN_NOTE_GIS;
+        *id = YN_NOTE_GIS;
     }
     else if (yn_match("a", notename)
           || yn_match("gisis", notename)
           || yn_match("beses", notename))
     {
-        id = YN_NOTE_A;
+        *id = YN_NOTE_A;
     }
     else if (yn_match("ais", notename)
           || yn_match("bes", notename))
     {
-        id = YN_NOTE_AIS;
+        *id = YN_NOTE_AIS;
     }
     else if (yn_match("b", notename)
           || yn_match("aisis", notename)
           || yn_match("ces", notename))
     {
-        id = YN_NOTE_B;
+        *id = YN_NOTE_B;
     }
     else
     {
         error.status = YN_ERR_UNKNOWN_NOTE;
-        error.msgarg = notename;
-        goto error;
+        error.msgarg = (char*) notename;
     }
 
-    dest->id = id;
+    return error;
+}
 
-    error:
+YnoteErr get_octave(const char *word, int *index, char *octavebuf)
+{
+    YnoteErr error = {0};
+
+    int c, i;
+
+    for (i = *index; word[i]; i++)
+    {
+        c = word[i];
+        if (!(c == ',' || c == '\''))
+            break;
+
+        octavebuf[i - *index] = c;
+    }
+
+    octavebuf[i - *index] = '\0';
+    *index = i;
+    return error;
+}
+
+YnoteErr write_octave(const char *octavebuf, enum YnoteOctave *octave)
+{
+    YnoteErr error = {0};
+
+    int i;
+    int n_quote = 0;
+    int n_comma = 0;
+    int result;
+
+    for (i = 0; octavebuf[i]; i++)
+    {
+        if (octavebuf[i] == '\'')
+            n_quote++;
+        else if (octavebuf[i] == ',')
+            n_comma++;
+        else
+            abort();
+    }
+
+    result = n_quote - n_comma;
+    if (yn_is_valid_octave(result))
+        *octave = result;
+    else
+    {
+        error.status = YN_ERR_INVALID_OCTAVE;
+        error.msgarg = (char*) octavebuf;
+    }
+
     return error;
 }
 
 YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd)
 {
     YnoteErr error = {0};
-
     return error;
 }
 

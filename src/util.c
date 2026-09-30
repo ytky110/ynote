@@ -11,7 +11,7 @@ YnoteErr yn_readword(FILE *fp, size_t bufsize, char *buffer)
 
     char *result = malloc(bufsize);
 
-    for (i = 0; i < bufsize; i++)
+    for (i = 0; i < bufsize-1; i++)
     {
         c = fgetc(fp);
         if (c == EOF)
@@ -37,6 +37,7 @@ YnoteErr yn_readword(FILE *fp, size_t bufsize, char *buffer)
         error.msgarg = buffer;
     }
 
+    result[i+1] = '\0';
     memcpy(buffer, result, bufsize);
 
     error:
