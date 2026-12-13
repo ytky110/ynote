@@ -24,6 +24,7 @@ enum YnoteErrCode
     YN_ERR_FOPEN,
     YN_ERR_READ,
     YN_ERR_UNGETC,
+    YN_ERR_MALLOC, /* dont need msgarg */
 };
 
 typedef struct YnoteErr_
@@ -87,9 +88,16 @@ typedef struct YnoteNote_
     enum YnoteNoteID id;
 } YnoteNote;
 
+typedef struct YnoteNoteList_
+{
+    YnoteNote *data;
+    size_t size;
+    size_t capacity;
+} YnoteNoteList;
+
 typedef struct YnoteDat_
 {
-    YnoteNote *notes;
+    YnoteNoteList notes;
     uint tempo;
     uint transpose;
 } YnoteDat;

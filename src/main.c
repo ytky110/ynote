@@ -34,7 +34,7 @@ void ynote_version(void)
 YnoteErr process(int argc, char **argv)
 {
     YnoteErr error = {0};
-    YnoteDat data = {NULL, YN_DEFAULT_TEMPO, 0};
+    YnoteDat data = {{0}, YN_DEFAULT_TEMPO, 0};
     YnoteOpt opt = {0};
 
     int processed = 0;
@@ -107,7 +107,7 @@ YnoteErr process(int argc, char **argv)
         fclose(fp);
         fp = NULL;
     }
-    free(data.notes);
+    free(data.notes.data);
 
     return error;
 }
@@ -200,6 +200,10 @@ void ynote_perror(YnoteErr error)
 
     case YN_ERR_UNGETC:
         YN_PERROR(": %s: Failed to ungetc to file: %s");
+        break;
+
+    case YN_ERR_MALLOC:
+        YN_PERROR(": %s: Failed to malloc");
         break;
 
     default:

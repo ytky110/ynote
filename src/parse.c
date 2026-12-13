@@ -14,6 +14,8 @@ YnoteErr write_octave(const char *octavebuf, enum YnoteOctave *octave);
 YnoteErr get_duration(const char *word, int *index, char *durbuf);
 YnoteErr write_duration(const char *durbuf, enum YnoteDuration *duration);
 
+YnoteErr append_note(const YnoteNote note, YnoteDat *data);
+
 YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd);
 YnoteErr execute_cmd(YnoteCmd cmd, YnoteDat *data);
 YnoteErr parse_comment(FILE *fp);
@@ -159,6 +161,8 @@ YnoteErr parse_note(FILE *fp, YnoteDat *data)
     #ifdef DEBUG_
     printf("DEBUG: duration: %d\n", note.duration);
     #endif
+
+    error = append_note(note, data);
 
     error:
     return error;
@@ -413,6 +417,27 @@ YnoteErr write_duration(const char *durbuf_, enum YnoteDuration *duration)
     #endif
 error:
     free(durbuf);
+    return error;
+}
+
+YnoteErr append_note(const YnoteNote note, YnoteDat *data)
+{
+    YnoteErr error = {0};
+
+    if (data->notes.size >= data->notes.capacity)
+    {
+        if (!data->notes.capacity) data->notes.capacity = 1;
+        data->notes.data = realloc(data->notes.data, sizeof(YnoteNote) * data->notes.capacity * 2);
+        if (!data->notes.data)
+        {
+            error.status = YN_ERR_MALLOC;
+            return error;
+        }
+    }
+
+    memcpy(data->notes.data + data->notes.size, &note, sizeof(note));
+    data->notes.size++;
+
     return error;
 }
 
