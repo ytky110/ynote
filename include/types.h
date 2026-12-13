@@ -19,6 +19,7 @@ enum YnoteErrCode
 
     YN_ERR_UNKNOWN_NOTE,
     YN_ERR_INVALID_OCTAVE,
+    YN_ERR_INVALID_DURATION,
 
     YN_ERR_FOPEN,
     YN_ERR_READ,
@@ -57,13 +58,24 @@ enum YnoteNoteID
 
 enum YnoteOctave
 {
-    YN_OCT_1 = -3,
-    YN_OCT_2 = -2,
-    YN_OCT_3 = -1,
-    YN_OCT_4 = 0,
-    YN_OCT_5 = 1,
-    YN_OCT_6 = 2,
-    YN_OCT_7 = 3,
+    YN_OCT_1 = YN_OCTAVE_1,
+    YN_OCT_2,
+    YN_OCT_3,
+    YN_OCT_4,
+    YN_OCT_5,
+    YN_OCT_6,
+    YN_OCT_7,
+};
+
+enum YnoteDuration
+{
+    YN_DUR_1 = YN_DURATION_1,
+    YN_DUR_2 = YN_DUR_1 / 2,
+    YN_DUR_4 = YN_DUR_1 / 4,
+    YN_DUR_8 = YN_DUR_1 / 8,
+    YN_DUR_16 = YN_DUR_1 / 16,
+    YN_DUR_12 = YN_DUR_1 / 12,
+    YN_DUR_24 = YN_DUR_1 / 24,
 };
 
 #define yn_is_valid_octave(o) (YN_OCT_1 <= o && o <= YN_OCT_7)
@@ -71,7 +83,7 @@ enum YnoteOctave
 typedef struct YnoteNote_
 {
     enum YnoteOctave octave;
-    uint duration;
+    enum YnoteDuration duration;
     enum YnoteNoteID id;
 } YnoteNote;
 

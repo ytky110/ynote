@@ -11,6 +11,8 @@ YnoteErr get_notename(const char *word, int *index, char *notename);
 YnoteErr write_noteid(const char *notename, enum YnoteNoteID *id);
 YnoteErr get_octave(const char *word, int *index, char *octavebuf);
 YnoteErr write_octave(const char *octavebuf, enum YnoteOctave *octave);
+YnoteErr get_duration(const char *word, int *index, char *durbuf);
+YnoteErr write_duration(const char *durbuf, enum YnoteDuration *duration);
 
 YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd);
 YnoteErr execute_cmd(YnoteCmd cmd, YnoteDat *data);
@@ -137,6 +139,25 @@ YnoteErr parse_note(FILE *fp, YnoteDat *data)
 
     #ifdef DEBUG_
     printf("DEBUG: octave: %d\n", note.octave);
+    #endif
+
+    error = get_duration(notebuf, &idx, durbuf);
+    if (error.status)
+    {
+        printf("DEBUG: error: %d\n", error.status);
+        goto error;
+    }
+
+    #ifdef DEBUG_
+    printf("DEBUG: durbuf: \"%s\"\n", durbuf);
+    #endif
+
+    error = write_duration(durbuf, &note.duration);
+    if (error.status)
+        goto error;
+
+    #ifdef DEBUG_
+    printf("DEBUG: duration: %d\n", note.duration);
     #endif
 
     error:
@@ -301,6 +322,97 @@ YnoteErr write_octave(const char *octavebuf, enum YnoteOctave *octave)
         error.msgarg = (char*) octavebuf;
     }
 
+    return error;
+}
+
+YnoteErr get_duration(const char *word, int *index, char *durbuf)
+{
+    YnoteErr error = {0};
+
+    int c, i;
+
+    for (i = *index; word[i]; i++)
+    {
+        c = word[i];
+        if (!(yn_is_number(c)))
+            break;
+        durbuf[i - *index] = c;
+    }
+
+    for (; word[i]; i++)
+    {
+        c = word[i];
+        if (c != '.')
+            break;
+        durbuf[i - *index] = c;
+    }
+
+    durbuf[i - *index] = '\0';
+    *index = i;
+    return error;
+}
+
+YnoteErr write_duration(const char *durbuf_, enum YnoteDuration *duration)
+{
+    YnoteErr error = {0};
+    static enum YnoteDuration default_dur = YN_DEFAULT_DURATION;
+
+    size_t len = strlen(durbuf_);
+    char *durbuf = malloc(++len);
+    memcpy(durbuf, durbuf_, len);
+
+    int i;
+    int has_dot = 0;
+    int divisor;
+    int toadd;
+
+    for (i = 0; durbuf[i]; i++)
+    {
+        if (durbuf[i] == '.')
+        {
+            has_dot = 1;
+            break;
+        }
+    }
+
+    durbuf[i] = '\0';
+    error = yn_strtou(durbuf, 16, &divisor);
+    if (has_dot) durbuf[i] = '.';
+    if (error.status) {
+        divisor = YN_DURATION_1 / default_dur;
+        error.status = 0;
+    }
+
+    #ifdef DEBUG_
+    printf("DEBUG: divisor: %d\n", divisor);
+    #endif
+
+    if (YN_DUR_1 % divisor != 0)
+    {
+        *duration = 0;
+        error.status = YN_ERR_INVALID_DURATION;
+        goto error;
+    }
+
+    *duration = YN_DUR_1 / divisor;
+    #ifdef DEBUG_
+    printf("DEBUG: duration: %d / %d = %d\n", YN_DUR_1, divisor, *duration);
+    #endif
+    toadd = *duration / 2;
+
+    for (; durbuf[i] == '.'; i++)
+    {
+        *duration += toadd;
+        toadd = (toadd % 2) ? 0 : (toadd / 2);
+    }
+
+    default_dur = *duration;
+
+    #ifdef DEBUG_
+    printf("DEBUG: duration: %d\n", *duration);
+    #endif
+error:
+    free(durbuf);
     return error;
 }
 

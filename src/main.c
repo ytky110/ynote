@@ -62,6 +62,7 @@ YnoteErr process(int argc, char **argv)
         }
         else
         {
+            processed++;
             filename = argv[i];
 
             #ifdef DEBUG_
@@ -86,8 +87,6 @@ YnoteErr process(int argc, char **argv)
             error = ynote_play(data, opt);
             if (error.status)
                 break;
-
-            processed++;
         }
     }
 

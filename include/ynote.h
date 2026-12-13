@@ -7,11 +7,14 @@
 #define DEBUG_
 #define PNAME "ynote"
 
-#define YN_VERSION "v260920"
+#define YN_VERSION "v261213"
 #define YN_USAGE PNAME " [-tTEMPO] [-v] <path>..."
 
 #define YN_A (440)
 #define YN_DEFAULT_TEMPO (120)
+#define YN_OCTAVE_1 (-3)
+#define YN_DURATION_1 (48)
+#define YN_DEFAULT_DURATION (YN_DURATION_1 / 4)
 
 #define YN_MAX_TEMPO (300)
 
