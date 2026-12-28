@@ -182,12 +182,24 @@ void ynote_perror(YnoteErr error)
         YN_PERROR(": Invalid INT: '%s'");
         break;
 
+    case YN_ERR_TOOLONG_WORD:
+        YN_PERROR(": %s: Too long word: %s");
+        break;
+
     case YN_ERR_RANGE:
         YN_PERROR(": Out of range: '%s'");
         break;
 
-    case YN_ERR_TOOLONG_WORD:
-        YN_PERROR(": %s: Too long word: %s");
+    case YN_ERR_UNKNOWN_NOTE:
+        YN_PERROR(": Unknown note: '%s'");
+        break;
+
+    case YN_ERR_INVALID_OCTAVE:
+        YN_PERROR(": Invalid octave: '%s'");
+        break;
+
+    case YN_ERR_INVALID_DURATION:
+        YN_PERROR(": Invalid octave: '%s'");
         break;
 
     case YN_ERR_FOPEN:
@@ -204,6 +216,10 @@ void ynote_perror(YnoteErr error)
 
     case YN_ERR_MALLOC:
         YN_PERROR(": %s: Failed to malloc");
+        break;
+
+    case YN_ERR_NO_MORE_WORD:
+        fprintf(stderr, PNAME ": DEBUG: Not processed flag: %d\n", error.status);
         break;
 
     default:

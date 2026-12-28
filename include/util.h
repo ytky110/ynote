@@ -9,6 +9,8 @@
 #define yn_match(str1, str2) (strcmp(str1, str2) == 0)
 
 YnoteErr yn_readword(FILE *fp, size_t bufsize, char *buffer);
+YnoteErr yn_readnextword_buf(const char *sbuf, size_t *idx, char *buffer, size_t bufsize);
 YnoteErr yn_strtou(char *number, uint max, uint *result);
+YnoteErr yn_getline(FILE *fp, size_t bufsize, char *buffer);
 
 #endif /* YNOTE_UTIL_H_ */

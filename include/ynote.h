@@ -20,6 +20,7 @@
 
 #define YN_NOTEBUF_SIZE ((size_t) 16)
 #define STRBUF_SIZE ((size_t) 256)
+#define YN_CMDARG_NUMBER ((size_t) 5)
 
 #include "types.h"
 #include "util.h"

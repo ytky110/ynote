@@ -25,6 +25,9 @@ enum YnoteErrCode
     YN_ERR_READ,
     YN_ERR_UNGETC,
     YN_ERR_MALLOC, /* dont need msgarg */
+
+    /* flags, dont need msgarg */
+    YN_ERR_NO_MORE_WORD,
 };
 
 typedef struct YnoteErr_
@@ -104,6 +107,7 @@ typedef struct YnoteDat_
 
 enum YnoteCmdID
 {
+    YN_CMD_NULL = 0,
     YN_CMD_TEMPO,
     YN_CMD_TRANSPOSE,
     YN_CMD_TRANSPOSE_WHOLE,
@@ -112,7 +116,7 @@ enum YnoteCmdID
 typedef struct YnoteCmd_
 {
     enum YnoteCmdID id;
-    void *arg;
+    char arg[YN_CMDARG_NUMBER][STRBUF_SIZE];
 } YnoteCmd;
 
 #endif /* YNOTE_TYPES_H_ */

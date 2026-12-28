@@ -57,6 +57,7 @@ YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
         case '\t':
         case '\n':
             break;
+        /**/
         case EOF:
             if (ferror(fp))
             {
@@ -150,7 +151,7 @@ YnoteErr parse_note(FILE *fp, YnoteDat *data)
         goto error;
     }
 
-    #ifdef DEBUG_
+   #ifdef DEBUG_
     printf("DEBUG: durbuf: \"%s\"\n", durbuf);
     #endif
 
@@ -444,12 +445,79 @@ YnoteErr append_note(const YnoteNote note, YnoteDat *data)
 YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd)
 {
     YnoteErr error = {0};
+    /* static to return as msgarg */
+    static char line[STRBUF_SIZE];
+    size_t bufi;
+    static char cmdstr[STRBUF_SIZE];
+    static char argbuf[STRBUF_SIZE];
+
+    size_t i; /* arg index */
+
+    memset(line, 0, STRBUF_SIZE);
+    memset(cmdstr, 0, STRBUF_SIZE);
+    memset(argbuf, 0, STRBUF_SIZE);
+
+    error = yn_getline(fp, STRBUF_SIZE, line);
+    if (error.status)
+        return error;
+    bufi = 0;
+
+    error = yn_readnextword_buf(line, &bufi, cmdstr, STRBUF_SIZE);
+    if (error.status)
+    {
+        if (error.status == YN_ERR_NO_MORE_WORD)
+        {
+            cmd->id = YN_CMD_NULL;
+            error.status = YN_ERR_OK;
+        }
+        else
+            error.msgarg = line;
+        return error;
+    }
+
+    if (strcmp(cmdstr, "tempo") == 0)
+        cmd->id = YN_CMD_TEMPO;
+    else if (strcmp(cmdstr, "transpose") == 0)
+        cmd->id = YN_CMD_TRANSPOSE;
+    else if (strcmp(cmdstr, "transpose_whole") == 0)
+        cmd->id = YN_CMD_TRANSPOSE_WHOLE;
+    else
+        cmd->id = YN_CMD_NULL;
+
+    for (i = 0; i < YN_CMDARG_NUMBER; i++)
+    {
+        error = yn_readnextword_buf(line, &bufi, argbuf, STRBUF_SIZE);
+        if (error.status)
+        {
+            if (error.status == YN_ERR_NO_MORE_WORD)
+                error.status = YN_ERR_OK;
+            else
+                error.msgarg = argbuf;
+            break;
+        }
+        strncpy(cmd->arg[i], argbuf, STRBUF_SIZE);
+    }
+
     return error;
 }
 
 YnoteErr execute_cmd(YnoteCmd cmd, YnoteDat *data)
 {
     YnoteErr error = {0};
+
+    switch (cmd.id)
+    {
+    case YN_CMD_TEMPO:
+        break;
+    case YN_CMD_TRANSPOSE:
+        break;
+    case YN_CMD_TRANSPOSE_WHOLE:
+        break;
+    case YN_CMD_NULL:
+    default:
+        break;
+    }
+
     return error;
 }
 
