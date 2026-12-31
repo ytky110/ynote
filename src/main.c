@@ -84,6 +84,16 @@ YnoteErr process(int argc, char **argv)
             if (error.status)
                 break;
 
+            #ifdef DEBUG_
+            printf("DEBUG: Parsing terminated.\n"
+                   "nb of notes: %d\n"
+                   "tempo: %d\n"
+                   "transpose: %d\n",
+                data.notes.size,
+                data.tempo,
+                data.transpose);
+            #endif
+
             error = ynote_play(data, opt);
             if (error.status)
                 break;
@@ -150,6 +160,7 @@ YnoteErr process_opt(char *arg, YnoteOpt *opt)
     return error;
 }
 
+/*
 #define YN_PERROR(msg) do {                                                 \
         if (error.filename && error.msgarg) {                               \
             fprintf(stderr, PNAME msg "\n", error.filename, error.msgarg);  \
@@ -161,6 +172,19 @@ YnoteErr process_opt(char *arg, YnoteOpt *opt)
             fprintf(stderr, PNAME msg "\n");                                \
         }                                                                   \
     } while (0)
+*/
+
+#define YN_PERROR_FM(msg) \
+    fprintf(stderr, PNAME ": " msg "\n", error.filename, error.msgarg);
+
+#define YN_PERROR_M(msg) \
+    fprintf(stderr, PNAME ": " msg "\n", error.msgarg);
+
+#define YN_PERROR_F(msg) \
+    fprintf(stderr, PNAME ": " msg "\n", error.filename);
+
+#define YN_PERROR(msg) \
+    fprintf(stderr, PNAME ": " msg "\n");
 
 void ynote_perror(YnoteErr error)
 {
@@ -170,52 +194,56 @@ void ynote_perror(YnoteErr error)
         break;
 
     case YN_ERR_BAD_USAGE:
-        YN_PERROR(": Bad usage: '%s'");
+        YN_PERROR_M("Bad usage: '%s'");
         fprintf(stderr, YN_USAGE "\n");
         break;
 
     case YN_ERR_UNKNOWN_OPT:
-        YN_PERROR(": Unknown option: '%s'");
+        YN_PERROR_M("Unknown option: '%s'");
         break;
 
     case YN_ERR_INVALID_INT:
-        YN_PERROR(": Invalid INT: '%s'");
+        YN_PERROR_M("Invalid INT: '%s'");
         break;
 
     case YN_ERR_TOOLONG_WORD:
-        YN_PERROR(": %s: Too long word: %s");
+        YN_PERROR_FM("%s: Too long word: %s");
         break;
 
     case YN_ERR_RANGE:
-        YN_PERROR(": Out of range: '%s'");
+        YN_PERROR_M("Out of range: '%s'");
         break;
 
     case YN_ERR_UNKNOWN_NOTE:
-        YN_PERROR(": Unknown note: '%s'");
+        YN_PERROR_M("Unknown note: '%s'");
         break;
 
     case YN_ERR_INVALID_OCTAVE:
-        YN_PERROR(": Invalid octave: '%s'");
+        YN_PERROR_M("Invalid octave: '%s'");
         break;
 
     case YN_ERR_INVALID_DURATION:
-        YN_PERROR(": Invalid octave: '%s'");
+        YN_PERROR_M("Invalid duration: '%s'");
+        break;
+
+    case YN_ERR_UNKNOWN_COMMAND:
+        YN_PERROR_M("Unknown command: '%s'");
         break;
 
     case YN_ERR_FOPEN:
-        YN_PERROR(": %s: Failed to open file: %s");
+        YN_PERROR_FM("%s: Failed to open file: %s");
         break;
 
     case YN_ERR_READ:
-        YN_PERROR(": %s: Failed to read file: %s");
+        YN_PERROR_FM("%s: Failed to read file: %s");
         break;
 
     case YN_ERR_UNGETC:
-        YN_PERROR(": %s: Failed to ungetc to file: %s");
+        YN_PERROR_FM("%s: Failed to ungetc to file: %s");
         break;
 
     case YN_ERR_MALLOC:
-        YN_PERROR(": %s: Failed to malloc");
+        YN_PERROR("Failed to malloc");
         break;
 
     case YN_ERR_NO_MORE_WORD:

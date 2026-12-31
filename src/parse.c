@@ -17,13 +17,13 @@ YnoteErr write_duration(const char *durbuf, enum YnoteDuration *duration);
 YnoteErr append_note(const YnoteNote note, YnoteDat *data);
 
 YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd);
-YnoteErr execute_cmd(YnoteCmd cmd, YnoteDat *data);
+YnoteErr execute_cmd(YnoteCmd *cmd, YnoteDat *data);
 YnoteErr parse_comment(FILE *fp);
 
 YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
 {
     YnoteErr error = {0};
-    YnoteCmd cmd;
+    static YnoteCmd cmd;
 
     int c;
 
@@ -40,9 +40,11 @@ YnoteErr ynote_parse(FILE *fp, YnoteDat *data, YnoteOpt opt)
             #ifdef DEBUG_
             printf("\nDEBUG: parse_cmdline()\n");
             #endif
+
             error = parse_cmdline(fp, &cmd);
             if (error.status) goto error;
-            error = execute_cmd(cmd, data);
+
+            error = execute_cmd(&cmd, data);
             if (error.status) goto error;
             break;
         case '#':
@@ -462,7 +464,18 @@ YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd)
         return error;
     bufi = 0;
 
+    #ifdef DEBUG_
+    printf("DEBUG: parse_cmdline(): line = [%s]\n", line);
+    printf("DEBUG: parse_cmdline(): line length = %lu\n", (unsigned long)strlen(line));
+    #endif
+
     error = yn_readnextword_buf(line, &bufi, cmdstr, STRBUF_SIZE);
+
+    #ifdef DEBUG_
+    printf("DEBUG: parse_cmdline(): cmdstr = [%s]\n", cmdstr);
+    printf("DEBUG: parse_cmdline(): strlen = %lu\n", (unsigned long)strlen(cmdstr));
+    #endif
+
     if (error.status)
     {
         if (error.status == YN_ERR_NO_MORE_WORD)
@@ -479,14 +492,24 @@ YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd)
         cmd->id = YN_CMD_TEMPO;
     else if (strcmp(cmdstr, "transpose") == 0)
         cmd->id = YN_CMD_TRANSPOSE;
+    /*
     else if (strcmp(cmdstr, "transpose_whole") == 0)
         cmd->id = YN_CMD_TRANSPOSE_WHOLE;
+    */
     else
+    {
         cmd->id = YN_CMD_NULL;
+        error.status = YN_ERR_UNKNOWN_COMMAND;
+        error.msgarg = cmdstr;
+        return error;
+    }
 
     for (i = 0; i < YN_CMDARG_NUMBER; i++)
     {
         error = yn_readnextword_buf(line, &bufi, argbuf, STRBUF_SIZE);
+        #ifdef DEBUG_
+        printf("DEBUG: argbuf: %s\n", argbuf);
+        #endif
         if (error.status)
         {
             if (error.status == YN_ERR_NO_MORE_WORD)
@@ -501,17 +524,36 @@ YnoteErr parse_cmdline(FILE *fp, YnoteCmd *cmd)
     return error;
 }
 
-YnoteErr execute_cmd(YnoteCmd cmd, YnoteDat *data)
+YnoteErr execute_cmd(YnoteCmd *cmd, YnoteDat *data)
 {
     YnoteErr error = {0};
 
-    switch (cmd.id)
+    uint arg_u1;
+    double arg_d1;
+
+    switch (cmd->id)
     {
     case YN_CMD_TEMPO:
+        error = yn_strtou(cmd->arg[0], YN_MAX_TEMPO, &arg_u1);
+        if (error.status)
+            break;
+        data->tempo = arg_u1;
+        break;
         break;
     case YN_CMD_TRANSPOSE:
+        error = yn_strtou(cmd->arg[0], YN_MAX_TEMPO, &arg_u1);
+        if (error.status)
+            break;
+        data->transpose = arg_u1;
         break;
     case YN_CMD_TRANSPOSE_WHOLE:
+    /*
+        error = yn_strtod(cmd->arg[0], YN_MAX_TEMPO, &arg_d1);
+        if (error.status)
+            break;
+        data->transpose = (uint) (arg_d1 * 2);
+    */
+        abort();
         break;
     case YN_CMD_NULL:
     default:

@@ -94,8 +94,8 @@ YnoteErr yn_readnextword_buf(const char *sbuf, size_t *idx, char *buffer, size_t
         error.msgarg = buffer;
     }
 
-    result[i+1] = '\0';
-    memcpy(buffer, result, bufsize);
+    result[i] = '\0';
+    memcpy(buffer, result, i + 1);
 
     *idx = bufi + i;
 
@@ -106,7 +106,7 @@ YnoteErr yn_readnextword_buf(const char *sbuf, size_t *idx, char *buffer, size_t
 }
 
 
-YnoteErr yn_strtou(char *number, uint max, uint *dest)
+YnoteErr yn_strtou(const char *number, uint max, uint *dest)
 {
     YnoteErr error = {0};
 
@@ -135,6 +135,7 @@ YnoteErr yn_strtou(char *number, uint max, uint *dest)
 
     error:
     error.msgarg = number;
+    return error;
 
     ok:
     *dest = result;
@@ -172,7 +173,7 @@ YnoteErr yn_getline(FILE *fp, size_t bufsize, char *buffer)
         result[i] = c;
     }
 
-    result[i+1] = '\0';
+    result[i] = '\0';
     memcpy(buffer, result, bufsize);
 
     goto ok;

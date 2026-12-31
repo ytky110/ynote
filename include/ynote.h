@@ -7,7 +7,7 @@
 #define DEBUG_
 #define PNAME "ynote"
 
-#define YN_VERSION "v261213"
+#define YN_VERSION "v261231"
 #define YN_USAGE PNAME " [-tTEMPO] [-v] <path>..."
 
 #define YN_A (440)
